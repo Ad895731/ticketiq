@@ -129,6 +129,15 @@ Use these precise technical terms during your interviews:
   - *A*: "We implemented a reusable `require_roles('agent', 'admin')` dependency on resolution and similarity endpoints so standard users receive HTTP 403 on agent tools and cross-user ticket lookups. For RAG testing, `GroundedRAGService` accepts an injected `llm_invoker` and FastAPI dependency overrides, allowing Pytest to assert the 0.65 escalation gate and structured JSON schema with zero live Gemini calls."
 - **Metrics & Numbers**: 18/18 unit and integration tests passing across `ml/tests/` and `backend/tests/`; Alembic initial migration verified cleanly; `/api/v1/ml/predict` latency under 250 ms.
 
+### [2026-12-11] — Phase 4: Responsive Flutter Web Agent Dashboard
+- **What Was Implemented**: Built the Flutter Web dashboard in `frontend/ticketiq_dashboard/` with typed API models (`lib/models/`), an injectable `TicketIqApiClient` (`lib/services/api_client.dart`), `TicketProvider` state manager (`lib/providers/ticket_provider.dart`), authentication view (`lib/screens/login_screen.dart`), responsive master-detail queue (`lib/screens/dashboard_screen.dart`), and AI triage + one-click RAG resolution controls (`lib/screens/ticket_detail_pane.dart`), verified with `MockClient` widget tests (`test/widget_test.dart`).
+- **Engineering / Math Rationale**: Using `LayoutBuilder` to switch between a 380 px side-by-side split view (`width >= 900`) and a stacked mobile/tablet layout avoids horizontal overflow across viewports, while injecting `http.Client` into `TicketIqApiClient` enables deterministic end-to-end UI flow testing without live network calls.
+- **Trade-Offs Considered**: Lightweight `ChangeNotifier` + `ListenableBuilder` state management vs. heavy third-party frameworks (Bloc/Riverpod); built-in Flutter primitives keep the dependency graph minimal while cleanly separating UI widgets from REST serialization.
+- **Interview Question & Defense**:
+  - *Q*: "How did you test your Flutter Web dashboard's JWT login and RAG resolution workflow offline?"
+  - *A*: "We injected `package:http/testing.dart`'s `MockClient` directly into `TicketIqApiClient` inside `test/widget_test.dart`. This lets `WidgetTester` drive the full Material 3 workflow—signing in, rendering auto-triage badges, calling `/api/v1/ml/suggest`, and patching status to `Resolved`—deterministically in CI."
+- **Metrics & Numbers**: `flutter analyze` zero warnings/errors; `flutter test` passing (1/1 end-to-end widget workflow test) without RenderFlex layout overflows.
+
 ---
 
 ## 5. Standard Entry Template for Future Updates

@@ -412,6 +412,16 @@ hr {
 <li><em>A</em>: "We implemented a reusable <code>require_roles('agent', 'admin')</code> dependency on resolution and similarity endpoints so standard users receive HTTP 403 on agent tools and cross-user ticket lookups. For RAG testing, <code>GroundedRAGService</code> accepts an injected <code>llm_invoker</code> and FastAPI dependency overrides, allowing Pytest to assert the 0.65 escalation gate and structured JSON schema with zero live Gemini calls."</li>
 <li><strong>Metrics &amp; Numbers</strong>: 18/18 unit and integration tests passing across <code>ml/tests/</code> and <code>backend/tests/</code>; Alembic initial migration verified cleanly; <code>/api/v1/ml/predict</code> latency under 250 ms.</li>
 </ul>
+<h3>[2026-12-11] — Phase 4: Responsive Flutter Web Agent Dashboard</h3>
+<ul>
+<li><strong>What Was Implemented</strong>: Built the Flutter Web dashboard in <code>frontend/ticketiq_dashboard/</code> with typed API models (<code>lib/models/</code>), an injectable <code>TicketIqApiClient</code> (<code>lib/services/api_client.dart</code>), <code>TicketProvider</code> state manager (<code>lib/providers/ticket_provider.dart</code>), authentication view (<code>lib/screens/login_screen.dart</code>), responsive master-detail queue (<code>lib/screens/dashboard_screen.dart</code>), and AI triage + one-click RAG resolution controls (<code>lib/screens/ticket_detail_pane.dart</code>), verified with <code>MockClient</code> widget tests (<code>test/widget_test.dart</code>).</li>
+<li><strong>Engineering / Math Rationale</strong>: Using <code>LayoutBuilder</code> to switch between a 380 px side-by-side split view (<code>width &gt;= 900</code>) and a stacked mobile/tablet layout avoids horizontal overflow across viewports, while injecting <code>http.Client</code> into <code>TicketIqApiClient</code> enables deterministic end-to-end UI flow testing without live network calls.</li>
+<li><strong>Trade-Offs Considered</strong>: Lightweight <code>ChangeNotifier</code> + <code>ListenableBuilder</code> state management vs. heavy third-party frameworks (Bloc/Riverpod); built-in Flutter primitives keep the dependency graph minimal while cleanly separating UI widgets from REST serialization.</li>
+<li><strong>Interview Question &amp; Defense</strong>:</li>
+<li><em>Q</em>: "How did you test your Flutter Web dashboard's JWT login and RAG resolution workflow offline?"</li>
+<li><em>A</em>: "We injected <code>package:http/testing.dart</code>'s <code>MockClient</code> directly into <code>TicketIqApiClient</code> inside <code>test/widget_test.dart</code>. This lets <code>WidgetTester</code> drive the full Material 3 workflow—signing in, rendering auto-triage badges, calling <code>/api/v1/ml/suggest</code>, and patching status to <code>Resolved</code>—deterministically in CI."</li>
+<li><strong>Metrics &amp; Numbers</strong>: <code>flutter analyze</code> zero warnings/errors; <code>flutter test</code> passing (1/1 end-to-end widget workflow test) without RenderFlex layout overflows.</li>
+</ul>
 <hr />
 <h2>5. Standard Entry Template for Future Updates</h2>
 <p><em>Whenever a new feature or code change is added to TicketIQ, append a new entry using this exact schema:</em></p>
