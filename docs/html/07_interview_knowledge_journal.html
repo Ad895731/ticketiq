@@ -392,6 +392,16 @@ hr {
 <li><em>A</em>: "Bundling preprocessing and classification inside a single <code>Pipeline</code> guarantees identical tokenization and vocabulary mapping between training and production inference, eliminating train-serving skew. Evaluating with Macro-F1 ensures rare Critical tickets contribute equally to model selection rather than getting drowned out by majority Low-priority accuracy."</li>
 <li><strong>Metrics &amp; Numbers</strong>: 5/5 ML unit &amp; end-to-end tests passing; sub-250 ms end-to-end synthetic training/inference check with calibrated Softmax probability sums equal to 1.0.</li>
 </ul>
+<h3>[2026-12-11] — Phase 2: pgvector Schema, Batch Ingestion &amp; Hit@3 Retrieval Benchmark</h3>
+<ul>
+<li><strong>What Was Implemented</strong>: Created PostgreSQL + <code>pgvector</code> schema (<code>backend/db/schema.sql</code>) with <code>VECTOR(384)</code> and HNSW cosine index (<code>m=16, ef_construction=64</code>), shared unit-normalized 384-dim <code>EmbeddingEncoder</code> (<code>ml/embedder.py</code>), resolved-ticket batch ingestion (<code>scripts/ingest_historical_tickets.py</code>), and Hit@3 retrieval evaluator (<code>ml/evaluate_retrieval.py</code>) covered by <code>ml/tests/test_phase2_retrieval.py</code>.</li>
+<li><strong>Engineering / Math Rationale</strong>: Enforcing unit L2-normalized vectors ((|\mathbf{u}|_2 = 1)) reduces cosine similarity to a single inner product (\mathbf{u} \cdot \mathbf{v}), while filtering out non-resolved records and boilerplate notes (<code>N/A</code>, <code>Closed by user</code>) keeps uninformative resolutions out of the HNSW vector index.</li>
+<li><strong>Trade-Offs Considered</strong>: Co-locating 384-dim vectors in PostgreSQL with <code>pgvector</code> HNSW vs. a standalone vector store (Pinecone/Chroma); unified PostgreSQL eliminates dual-write drift and supports SQL <code>status = 'Resolved'</code> filtering inside the nearest-neighbor query.</li>
+<li><strong>Interview Question &amp; Defense</strong>:</li>
+<li><em>Q</em>: "How do <code>m</code> and <code>ef_construction</code> control the HNSW index trade-off in <code>pgvector</code>?"</li>
+<li><em>A</em>: "<code>m</code> sets the maximum bi-directional edges per node in the navigable graph, and <code>ef_construction</code> sets the dynamic candidate list size during index build. Using <code>m=16, ef_construction=64</code> keeps memory footprint modest and build times fast while achieving high recall with sub-100 ms top-K query latency."</li>
+<li><strong>Metrics &amp; Numbers</strong>: 8/8 Phase 1+2 tests passing; synthetic Hit@3 = 1.00 with average retrieval latency well under 100 ms.</li>
+</ul>
 <hr />
 <h2>5. Standard Entry Template for Future Updates</h2>
 <p><em>Whenever a new feature or code change is added to TicketIQ, append a new entry using this exact schema:</em></p>

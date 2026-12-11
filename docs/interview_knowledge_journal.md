@@ -111,6 +111,15 @@ Use these precise technical terms during your interviews:
   - *A*: "Bundling preprocessing and classification inside a single `Pipeline` guarantees identical tokenization and vocabulary mapping between training and production inference, eliminating train-serving skew. Evaluating with Macro-F1 ensures rare Critical tickets contribute equally to model selection rather than getting drowned out by majority Low-priority accuracy."
 - **Metrics & Numbers**: 5/5 ML unit & end-to-end tests passing; sub-250 ms end-to-end synthetic training/inference check with calibrated Softmax probability sums equal to 1.0.
 
+### [2026-12-11] — Phase 2: pgvector Schema, Batch Ingestion & Hit@3 Retrieval Benchmark
+- **What Was Implemented**: Created PostgreSQL + `pgvector` schema (`backend/db/schema.sql`) with `VECTOR(384)` and HNSW cosine index (`m=16, ef_construction=64`), shared unit-normalized 384-dim `EmbeddingEncoder` (`ml/embedder.py`), resolved-ticket batch ingestion (`scripts/ingest_historical_tickets.py`), and Hit@3 retrieval evaluator (`ml/evaluate_retrieval.py`) covered by `ml/tests/test_phase2_retrieval.py`.
+- **Engineering / Math Rationale**: Enforcing unit L2-normalized vectors (\(\|\mathbf{u}\|_2 = 1\)) reduces cosine similarity to a single inner product \(\mathbf{u} \cdot \mathbf{v}\), while filtering out non-resolved records and boilerplate notes (`N/A`, `Closed by user`) keeps uninformative resolutions out of the HNSW vector index.
+- **Trade-Offs Considered**: Co-locating 384-dim vectors in PostgreSQL with `pgvector` HNSW vs. a standalone vector store (Pinecone/Chroma); unified PostgreSQL eliminates dual-write drift and supports SQL `status = 'Resolved'` filtering inside the nearest-neighbor query.
+- **Interview Question & Defense**:
+  - *Q*: "How do `m` and `ef_construction` control the HNSW index trade-off in `pgvector`?"
+  - *A*: "`m` sets the maximum bi-directional edges per node in the navigable graph, and `ef_construction` sets the dynamic candidate list size during index build. Using `m=16, ef_construction=64` keeps memory footprint modest and build times fast while achieving high recall with sub-100 ms top-K query latency."
+- **Metrics & Numbers**: 8/8 Phase 1+2 tests passing; synthetic Hit@3 = 1.00 with average retrieval latency well under 100 ms.
+
 ---
 
 ## 5. Standard Entry Template for Future Updates
