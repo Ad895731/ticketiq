@@ -120,6 +120,15 @@ Use these precise technical terms during your interviews:
   - *A*: "`m` sets the maximum bi-directional edges per node in the navigable graph, and `ef_construction` sets the dynamic candidate list size during index build. Using `m=16, ef_construction=64` keeps memory footprint modest and build times fast while achieving high recall with sub-100 ms top-K query latency."
 - **Metrics & Numbers**: 8/8 Phase 1+2 tests passing; synthetic Hit@3 = 1.00 with average retrieval latency well under 100 ms.
 
+### [2026-12-11] — Phase 3: Authenticated FastAPI Backend, Alembic Migrations & Grounded RAG Chain
+- **What Was Implemented**: Built the full FastAPI backend (`backend/app/main.py`) with `bcrypt` + PyJWT authentication and RBAC (`user`, `agent`, `admin`), Alembic schema migrations (`backend/alembic/`), ticket auto-triage CRUD endpoints (`/api/v1/tickets`), standalone `/api/v1/ml/predict`, `pgvector`-capable `SimilarityRetriever` (`/api/v1/ml/similar`), and threshold-gated `GroundedRAGService` (`/api/v1/ml/suggest`) using LangChain + Gemini 1.5 Flash structured output.
+- **Engineering / Math Rationale**: Enforcing a cosine similarity pre-gate (\(\text{similarity} \ge 0.65\)) on `Resolved` historical tickets before invoking Gemini eliminates low-signal context and stops ungrounded command hallucinations at the retrieval boundary, while cross-dialect `EmbeddingVectorType` binds natively to `VECTOR(384)` on PostgreSQL and JSON arrays on SQLite for fast deterministic CI.
+- **Trade-Offs Considered**: Direct PostgreSQL `<=>` queries + `pgvector` HNSW vs. maintaining an external vector microservice; embedding SQLAlchemy `TypeDecorator` + dialect branching kept a single ORM model across production PostgreSQL and zero-setup SQLite test runs.
+- **Interview Question & Defense**:
+  - *Q*: "How did you enforce role-based access control and zero-cost RAG testing in FastAPI?"
+  - *A*: "We implemented a reusable `require_roles('agent', 'admin')` dependency on resolution and similarity endpoints so standard users receive HTTP 403 on agent tools and cross-user ticket lookups. For RAG testing, `GroundedRAGService` accepts an injected `llm_invoker` and FastAPI dependency overrides, allowing Pytest to assert the 0.65 escalation gate and structured JSON schema with zero live Gemini calls."
+- **Metrics & Numbers**: 18/18 unit and integration tests passing across `ml/tests/` and `backend/tests/`; Alembic initial migration verified cleanly; `/api/v1/ml/predict` latency under 250 ms.
+
 ---
 
 ## 5. Standard Entry Template for Future Updates

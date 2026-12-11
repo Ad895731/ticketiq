@@ -15,6 +15,39 @@ if __package__ in (None, ""):
 from ml.preprocess import combine_ticket_fields
 
 
+def _predict_single(model, text: str) -> tuple[str, float, dict[str, float]]:
+    probs = model.predict_proba([text])[0]
+    classes = [str(label) for label in model.classes_]
+    prob_map = {label: round(float(score), 4) for label, score in zip(classes, probs)}
+    best_idx = int(probs.argmax())
+    return classes[best_idx], round(float(probs[best_idx]), 4), prob_map
+
+
+def predict_with_models(
+    category_model,
+    priority_model,
+    title: str,
+    description: str,
+    backend: str = "baseline",
+) -> dict:
+    """Run category and priority inference with calibrated probability distributions."""
+    cleaned = combine_ticket_fields(title, description)
+    start = time.perf_counter()
+    category, category_conf, category_probs = _predict_single(category_model, cleaned)
+    priority, priority_conf, priority_probs = _predict_single(priority_model, cleaned)
+    elapsed_ms = round((time.perf_counter() - start) * 1000.0, 2)
+    return {
+        "category": category,
+        "category_confidence": category_conf,
+        "category_probabilities": category_probs,
+        "priority": priority,
+        "priority_confidence": priority_conf,
+        "priority_probabilities": priority_probs,
+        "model_backend": backend,
+        "inference_ms": elapsed_ms,
+    }
+
+
 class TicketTriagePredictor:
     """Load serialized category and priority pipelines and return calibrated predictions."""
 
@@ -36,31 +69,15 @@ class TicketTriagePredictor:
                 return joblib.load(cat_path), joblib.load(pri_path), name
         raise FileNotFoundError(f"No trained model pairs found in {self.models_dir}")
 
-    @staticmethod
-    def _predict_single(model, text: str) -> tuple[str, float, dict[str, float]]:
-        probs = model.predict_proba([text])[0]
-        classes = [str(label) for label in model.classes_]
-        prob_map = {label: round(float(score), 4) for label, score in zip(classes, probs)}
-        best_idx = int(probs.argmax())
-        return classes[best_idx], round(float(probs[best_idx]), 4), prob_map
-
     def predict(self, title: str, description: str) -> dict:
         """Predict category, priority, and class probability distributions."""
-        cleaned = combine_ticket_fields(title, description)
-        start = time.perf_counter()
-        category, category_conf, category_probs = self._predict_single(self.category_model, cleaned)
-        priority, priority_conf, priority_probs = self._predict_single(self.priority_model, cleaned)
-        elapsed_ms = round((time.perf_counter() - start) * 1000.0, 2)
-        return {
-            "category": category,
-            "category_confidence": category_conf,
-            "category_probabilities": category_probs,
-            "priority": priority,
-            "priority_confidence": priority_conf,
-            "priority_probabilities": priority_probs,
-            "model_backend": self.backend,
-            "inference_ms": elapsed_ms,
-        }
+        return predict_with_models(
+            self.category_model,
+            self.priority_model,
+            title,
+            description,
+            backend=self.backend,
+        )
 
 
 def main() -> None:

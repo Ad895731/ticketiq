@@ -1,0 +1,1 @@
+"""TicketIQ FastAPI backend package."""
