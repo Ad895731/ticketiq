@@ -1,0 +1,15 @@
+.git
+.venv
+__pycache__
+*.pyc
+.pytest_cache
+*.db
+*.sqlite
+*.sqlite3
+.env
+ml/data/raw/*
+!ml/data/raw/.gitkeep
+frontend/ticketiq_dashboard/build
+frontend/ticketiq_dashboard/.dart_tool
+docs/pdf
+docs/html

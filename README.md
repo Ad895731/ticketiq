@@ -93,31 +93,28 @@ flowchart TD
 
 ## 🗺️ 5-Phase Implementation Roadmap
 
-- [ ] **Phase 1: Standalone Classifier & ML Experimentation**
-  - [ ] Exploratory Data Analysis (EDA) on IT support dataset (`ml/notebooks/01_eda_and_baseline.ipynb`)
-  - [ ] Stratified 80/20 Train/Test split preserving Category and Priority distributions
-  - [ ] Baseline model: TF-IDF + Logistic Regression
-  - [ ] Embedding model: `all-MiniLM-L6-v2` + Logistic Regression
-  - [ ] Metric validation: Category Macro-F1 $\ge 0.75$, Priority Macro-F1 $\ge 0.65$
-  - [ ] Model serialization (`.joblib` artifacts)
-- [ ] **Phase 2: Vector Search & pgvector Setup**
-  - [ ] Supabase PostgreSQL database initialization with `pgvector` extension
-  - [ ] Define relational + vector schema with HNSW index (`vector_cosine_ops`)
-  - [ ] Historical resolved tickets batch ingestion pipeline
-  - [ ] Retrieval evaluation: Hit@3 benchmark $\ge 80\%$ on 100 held-out tickets
-- [ ] **Phase 3: Grounded RAG Chain & Authenticated FastAPI Backend (Core MVP)**
-  - [ ] FastAPI application factory with OAuth2 JWT authentication and RBAC (`user`, `agent`, `admin`)
-  - [ ] Ticket ingestion and auto-triage inference endpoints (`POST /api/v1/tickets`)
-  - [ ] Grounded RAG resolution endpoint with Pydantic structured output (`POST /api/v1/tickets/{id}/resolve`)
-  - [ ] Automated Pytest suite with $\ge 85\%$ test coverage
-- [ ] **Phase 4: Flutter Web Agent Dashboard**
-  - [ ] Real-time support agent queue with priority sorting and badge indicators
-  - [ ] Interactive similar tickets pane displaying past resolution notes and similarity score
-  - [ ] 1-Click RAG suggested resolution insertion
-- [ ] **Phase 5: Production Hardening, Containerization & Cloud Deploy**
-  - [ ] Docker multi-stage build optimization
-  - [ ] Cloud deployment to Render / Railway with Supabase Managed PostgreSQL
-  - [ ] End-to-end latency and throughput benchmarking
+- [x] **Phase 1: Standalone Classifier & ML Pipeline**
+  - [x] Exploratory Data Analysis scaffold (`ml/notebooks/01_eda_and_baseline.ipynb`)
+  - [x] Text cleaning, stratified 80/20 Train/Test split & validation (`ml/preprocess.py`)
+  - [x] Baseline & embedding-backed Logistic Regression trainer (`ml/train.py`, `ml/predict.py`)
+  - [x] Automated ML unit & end-to-end tests (`ml/tests/test_ml_pipeline.py`)
+- [x] **Phase 2: Vector Search & pgvector Setup**
+  - [x] PostgreSQL + `pgvector` schema with HNSW `vector_cosine_ops` index (`backend/db/schema.sql`)
+  - [x] 384-dim unit-normalized embedder (`ml/embedder.py`) & resolved-ticket ingestion (`scripts/ingest_historical_tickets.py`)
+  - [x] Hit@3 retrieval evaluator (`ml/evaluate_retrieval.py`) & retrieval tests (`ml/tests/test_phase2_retrieval.py`)
+- [x] **Phase 3: Grounded RAG Chain & Authenticated FastAPI Backend (Core MVP)**
+  - [x] FastAPI application factory with JWT authentication and RBAC (`user`, `agent`, `admin`)
+  - [x] Alembic database migration (`backend/alembic/versions/001_initial_schema.py`)
+  - [x] Ticket ingestion, auto-triage, similarity search & grounded RAG endpoints (`/api/v1/tickets`, `/api/v1/ml/*`)
+  - [x] Automated Pytest suite covering Auth, CRUD, ML inference, and mocked RAG chains (`backend/tests/`)
+- [x] **Phase 4: Flutter Web Agent Dashboard**
+  - [x] Responsive support agent queue with status filters and AI triage badges (`frontend/ticketiq_dashboard/`)
+  - [x] Similar resolved tickets view, grounded RAG generation, and 1-click resolution update
+  - [x] Static analysis (`flutter analyze`), widget tests (`test/widget_test.dart`), and web release bundle
+- [x] **Phase 5: Containerization, CI & Deployment Config**
+  - [x] Multi-stage `Dockerfile`, `.dockerignore`, `docker-compose.yml` (`pgvector/pgvector:pg16` + API), and `render.yaml`
+  - [x] GitHub Actions CI running ML/FastAPI Pytest, Alembic migration check, and Flutter tests (`.github/workflows/ci.yml`)
+  - [ ] Live cloud deployment smoke test against hosted Render & Supabase credentials
 
 ---
 
@@ -125,22 +122,33 @@ flowchart TD
 
 ```text
 TicketIQ/
-├── .cursor/rules/             # Developer & interview documentation rules
-├── docs/                      # Architectural specs, risk mitigations, interview journal
-│   ├── architecture.md        # Complete system architecture specification
-│   ├── phases.md              # 5-phase breakdown & deliverables
-│   ├── interview_knowledge_journal.md # Living Q&A journal for technical interviews
-│   └── index.html             # Interactive offline Web Reader
-├── ml/                        # Machine Learning experimentation & data pipelines
-│   ├── data/                  # Dataset dictionary, schema & raw data guidance
-│   │   ├── README.md          # Dataset description & cleaning rules
-│   │   └── raw/               # Gitignored raw CSV data files
-│   └── notebooks/             # Jupyter notebooks for reproducible experiments
-│       └── 01_eda_and_baseline.ipynb
-├── scripts/                   # Utility scripts and doc compilers
-│   └── build_docs_and_pdfs.py # Automated PDF & HTML documentation generator
-├── .gitignore                 # Enterprise Python/ML/OS ignore rules
-└── README.md                  # Project overview and roadmap
+├── .github/workflows/ci.yml    # Automated Python + Flutter CI checks
+├── backend/
+│   ├── alembic/                # Database migrations
+│   ├── app/                    # FastAPI app, ORM models, schemas, ML/RAG services
+│   ├── db/schema.sql           # PostgreSQL + pgvector HNSW DDL
+│   └── tests/                  # FastAPI & RAG Pytest suite
+├── docs/                       # Architectural specs, interview journal, HTML/PDFs
+├── frontend/
+│   └── ticketiq_dashboard/     # Flutter Web agent dashboard & widget tests
+├── ml/
+│   ├── data/                   # Dataset schema & raw data instructions
+│   ├── notebooks/              # EDA & experimentation notebooks
+│   ├── tests/                  # Phase 1 & 2 ML/retrieval Pytest suite
+│   ├── embedder.py             # Shared 384-dim unit vector encoder
+│   ├── evaluate_retrieval.py   # Hit@3 benchmark evaluator
+│   ├── predict.py              # CLI & shared inference scorer
+│   ├── preprocess.py           # Text normalization & CSV validation
+│   └── train.py                # TF-IDF & embedding Logistic Regression trainer
+├── scripts/
+│   ├── build_docs_and_pdfs.py  # Automated PDF & HTML documentation generator
+│   └── ingest_historical_tickets.py
+├── Dockerfile
+├── docker-compose.yml
+├── render.yaml
+├── CONTRIBUTING.md
+├── LICENSE
+└── README.md
 ```
 
 ---
@@ -153,14 +161,28 @@ git clone https://github.com/Ad895731/ticketiq.git
 cd ticketiq
 ```
 
-### 2. Set Up Python Virtual Environment
+### 2. Run Backend & ML Tests Locally
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install --upgrade pip
+cp .env.example .env
+pip install -r backend/requirements.txt
+PYTHONPATH=. pytest -v ml/tests backend/tests
+uvicorn backend.app.main:app --reload --port 8000
 ```
 
-### 3. Review Documentation & Architectural Blueprints
+### 3. Run the Flutter Web Dashboard
+```bash
+cd frontend/ticketiq_dashboard
+flutter pub get
+flutter test
+flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:8000
+```
+
+### 4. Run Full Stack with Docker Compose (`pgvector` + API)
+```bash
+docker compose up --build
+```
+
+### 5. Review Documentation & Architectural Blueprints
 Open the interactive documentation reader locally in your browser:
 ```bash
 open docs/index.html

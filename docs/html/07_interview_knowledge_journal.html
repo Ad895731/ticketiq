@@ -422,6 +422,16 @@ hr {
 <li><em>A</em>: "We injected <code>package:http/testing.dart</code>'s <code>MockClient</code> directly into <code>TicketIqApiClient</code> inside <code>test/widget_test.dart</code>. This lets <code>WidgetTester</code> drive the full Material 3 workflow—signing in, rendering auto-triage badges, calling <code>/api/v1/ml/suggest</code>, and patching status to <code>Resolved</code>—deterministically in CI."</li>
 <li><strong>Metrics &amp; Numbers</strong>: <code>flutter analyze</code> zero warnings/errors; <code>flutter test</code> passing (1/1 end-to-end widget workflow test) without RenderFlex layout overflows.</li>
 </ul>
+<h3>[2026-12-11] — Phase 5: Multi-Stage Docker, pgvector Compose &amp; GitHub Actions CI</h3>
+<ul>
+<li><strong>What Was Implemented</strong>: Added multi-stage <code>Dockerfile</code> (non-root user, <code>/health</code> check, optional <code>PRELOAD_EMBEDDING_MODEL=true</code> build arg), <code>docker-compose.yml</code> (<code>pgvector/pgvector:pg16</code> + FastAPI), <code>render.yaml</code>, <code>.dockerignore</code>, root <code>requirements.txt</code>, and <code>.github/workflows/ci.yml</code> executing ML/Backend Pytest, Alembic migration smoke test, and Flutter analysis/widget tests.</li>
+<li><strong>Engineering / Math Rationale</strong>: Separating the build stage (compiler headers + <code>pip</code> wheel building) from the slim runtime stage reduces image attack surface and footprint, while optional build-time HuggingFace model caching avoids cold-start latency spikes during container autoscaling.</li>
+<li><strong>Trade-Offs Considered</strong>: Build-time <code>PRELOAD_EMBEDDING_MODEL</code> toggle vs. baking PyTorch + HuggingFace weights unconditionally; making preloading configurable keeps local Docker builds light while enabling zero-cold-start production deployments on Render.</li>
+<li><strong>Interview Question &amp; Defense</strong>:</li>
+<li><em>Q</em>: "Why use a multi-stage Docker build and a non-root user for a FastAPI ML service?"</li>
+<li><em>A</em>: "Compiling C extensions like <code>psycopg2</code> requires <code>build-essential</code> and <code>libpq-dev</code> at install time, which bloat the runtime container and increase CVE surface. A multi-stage build copies only the compiled virtual environment into a slim image running as a non-root <code>ticketiq</code> user, improving security and startup speed."</li>
+<li><strong>Metrics &amp; Numbers</strong>: Full CI pipeline configured across Python 3.12 (<code>ml/tests</code> + <code>backend/tests</code> + Alembic migration) and Flutter stable (<code>analyze</code> + <code>test</code>).</li>
+</ul>
 <hr />
 <h2>5. Standard Entry Template for Future Updates</h2>
 <p><em>Whenever a new feature or code change is added to TicketIQ, append a new entry using this exact schema:</em></p>

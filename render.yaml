@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: ticketiq-api
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: TICKETIQ_EMBEDDING_BACKEND
+        value: auto

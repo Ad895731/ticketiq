@@ -138,6 +138,15 @@ Use these precise technical terms during your interviews:
   - *A*: "We injected `package:http/testing.dart`'s `MockClient` directly into `TicketIqApiClient` inside `test/widget_test.dart`. This lets `WidgetTester` drive the full Material 3 workflow—signing in, rendering auto-triage badges, calling `/api/v1/ml/suggest`, and patching status to `Resolved`—deterministically in CI."
 - **Metrics & Numbers**: `flutter analyze` zero warnings/errors; `flutter test` passing (1/1 end-to-end widget workflow test) without RenderFlex layout overflows.
 
+### [2026-12-11] — Phase 5: Multi-Stage Docker, pgvector Compose & GitHub Actions CI
+- **What Was Implemented**: Added multi-stage `Dockerfile` (non-root user, `/health` check, optional `PRELOAD_EMBEDDING_MODEL=true` build arg), `docker-compose.yml` (`pgvector/pgvector:pg16` + FastAPI), `render.yaml`, `.dockerignore`, root `requirements.txt`, and `.github/workflows/ci.yml` executing ML/Backend Pytest, Alembic migration smoke test, and Flutter analysis/widget tests.
+- **Engineering / Math Rationale**: Separating the build stage (compiler headers + `pip` wheel building) from the slim runtime stage reduces image attack surface and footprint, while optional build-time HuggingFace model caching avoids cold-start latency spikes during container autoscaling.
+- **Trade-Offs Considered**: Build-time `PRELOAD_EMBEDDING_MODEL` toggle vs. baking PyTorch + HuggingFace weights unconditionally; making preloading configurable keeps local Docker builds light while enabling zero-cold-start production deployments on Render.
+- **Interview Question & Defense**:
+  - *Q*: "Why use a multi-stage Docker build and a non-root user for a FastAPI ML service?"
+  - *A*: "Compiling C extensions like `psycopg2` requires `build-essential` and `libpq-dev` at install time, which bloat the runtime container and increase CVE surface. A multi-stage build copies only the compiled virtual environment into a slim image running as a non-root `ticketiq` user, improving security and startup speed."
+- **Metrics & Numbers**: Full CI pipeline configured across Python 3.12 (`ml/tests` + `backend/tests` + Alembic migration) and Flutter stable (`analyze` + `test`).
+
 ---
 
 ## 5. Standard Entry Template for Future Updates

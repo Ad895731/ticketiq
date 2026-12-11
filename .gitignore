@@ -40,6 +40,9 @@ venv.bak/
 .env.*.local
 *.secret
 secrets/
+*.db
+*.sqlite
+*.sqlite3
 
 # Unit test / coverage reports
 htmlcov/
