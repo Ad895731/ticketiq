@@ -102,6 +102,15 @@ Use these precise technical terms during your interviews:
   - Explainable AI first (TF-IDF \(\to\) Sentence Transformers \(\to\) Logistic Regression) before considering complex generative pipelines.
   - End-to-end MVP established in Phases 1–3 prior to UI/deployment overhead.
 
+### [2026-12-11] — Phase 1: ML Preprocessing, Training & Inference Pipeline
+- **What Was Implemented**: Added modular preprocessing (`ml/preprocess.py`), dual-mode Logistic Regression trainer (`ml/train.py` supporting TF-IDF and `all-MiniLM-L6-v2` embeddings), low-latency predictor (`ml/predict.py`), and `ml/tests/test_ml_pipeline.py` (5 passing tests). Also added `LICENSE`, `CONTRIBUTING.md`, and `.github/PULL_REQUEST_TEMPLATE.md`.
+- **Engineering / Math Rationale**: Stripping email headers, URLs, HTML tags, and descriptions shorter than 15 characters removes high-variance noise before fitting `TfidfVectorizer` (1–2 n-grams) and class-balanced cross-entropy Logistic Regression (`class_weight='balanced'`), preserving minority Critical-priority gradients via \(w_j = N / (K \cdot n_j)\).
+- **Trade-Offs Considered**: Dual pipeline modes (`tfidf` offline baseline vs. `embeddings` dense semantic encoder) with unified `.joblib` serialization vs. hardcoding a heavyweight neural dependency; dual mode ensures fast deterministic CI while preserving the dense-embedding upgrade path.
+- **Interview Question & Defense**:
+  - *Q*: "Why serialize Scikit-Learn pipelines (`TfidfVectorizer` + `LogisticRegression`) together with `joblib` and evaluate with Macro-F1?"
+  - *A*: "Bundling preprocessing and classification inside a single `Pipeline` guarantees identical tokenization and vocabulary mapping between training and production inference, eliminating train-serving skew. Evaluating with Macro-F1 ensures rare Critical tickets contribute equally to model selection rather than getting drowned out by majority Low-priority accuracy."
+- **Metrics & Numbers**: 5/5 ML unit & end-to-end tests passing; sub-250 ms end-to-end synthetic training/inference check with calibrated Softmax probability sums equal to 1.0.
+
 ---
 
 ## 5. Standard Entry Template for Future Updates
